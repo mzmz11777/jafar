@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ledgerly | نظام محاسبة متكامل</title>
+<meta name="description" content="نظام محاسبة إلكتروني متكامل لإدارة العملاء والفواتير والمخازن والموظفين">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div class="auth-screen" id="authScreen">
+  <div class="auth-card">
+    <div class="auth-logo"><span class="logo-mark">L</span><span class="logo-text">Ledgerly</span></div>
+    <h1>مرحباً بعودتك</h1>
+    <p class="auth-sub">سجّل الدخول لإدارة أعمالك</p>
+    <div class="field"><label>اسم الشركة</label><input id="loginBiz" placeholder="مثال: مؤسسة النور التجارية"></div>
+    <div class="field"><label>اسمك</label><input id="loginUser" placeholder="اسمك الكامل"></div>
+    <button class="btn primary full" onclick="doLogin()">دخول إلى لوحة التحكم</button>
+    <p class="auth-note">هذه نسخة تجريبية محلية — بياناتك تُحفظ في متصفحك فقط.</p>
+  </div>
+</div>
+
+<!-- APP SHELL -->
+<div class="shell" id="shell" hidden>
+  <aside class="sidebar">
+    <div class="side-logo"><span class="logo-mark">L</span><span class="logo-text">Ledgerly</span></div>
+    <nav class="side-nav">
+      <button class="nav-btn active" data-tab="dashboard"><i data-ic="grid"></i><span>لوحة التحكم</span></button>
+      <button class="nav-btn" data-tab="customers"><i data-ic="users"></i><span>العملاء</span></button>
+      <button class="nav-btn" data-tab="invoices"><i data-ic="file"></i><span>الفواتير</span></button>
+      <button class="nav-btn" data-tab="inventory"><i data-ic="box"></i><span>المخازن</span></button>
+      <button class="nav-btn" data-tab="employees"><i data-ic="user"></i><span>الموظفون</span></button>
+      <button class="nav-btn" data-tab="ledger"><i data-ic="chart"></i><span>الحسابات</span></button>
+      <button class="nav-btn" data-tab="reports"><i data-ic="report"></i><span>التقارير</span></button>
+    </nav>
+    <div class="side-foot">
+      <div class="biz-chip" id="bizChip"></div>
+      <button class="logout-btn" onclick="doLogout()">تسجيل الخروج</button>
+    </div>
+  </aside>
+
+  <div class="main-col">
+    <header class="topbar">
+      <div class="search-wrap"><input id="globalSearch" placeholder="ابحث عن عميل، فاتورة، صنف..." oninput="globalSearch(this.value)"></div>
+      <div class="top-actions">
+        <button class="icon-btn" id="themeToggle" onclick="toggleTheme()" title="تبديل المظهر">◐</button>
+        <div class="user-chip" id="userChip"></div>
+      </div>
+    </header>
+
+    <main class="content">
+      <div id="searchResults" class="search-results" hidden></div>
+
+      <!-- DASHBOARD -->
+      <section class="page active" id="page-dashboard">
+        <div class="page-head"><div><h1>لوحة التحكم</h1><p>نظرة شاملة على أداء عملك اليوم</p></div></div>
+        <div class="kpi-grid" id="kpiGrid"></div>
+        <div class="split-grid">
+          <div class="card">
+            <div class="card-head"><h3>الإيرادات والمصروفات — آخر 6 أشهر</h3></div>
+            <div id="trendChart" class="chart-box"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>تنبيهات المخزون</h3></div>
+            <div id="stockAlerts" class="list-box"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>آخر الفواتير</h3><button class="link-btn" data-tab-link="invoices">عرض الكل ←</button></div>
+          <div class="table-wrap"><table><thead><tr><th>رقم</th><th>العميل</th><th>النوع</th><th>التاريخ</th><th>الإجمالي</th><th>الحالة</th></tr></thead><tbody id="dashInvBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- CUSTOMERS -->
+      <section class="page" id="page-customers">
+        <div class="page-head"><div><h1>العملاء</h1><p>إدارة بيانات وأرصدة عملائك</p></div><button class="btn primary" onclick="openModal('customer')">+ عميل جديد</button></div>
+        <div class="card"><div class="table-wrap"><table><thead><tr><th>الاسم</th><th>الهاتف</th><th>العنوان</th><th>الرصيد</th><th>ملاحظات</th><th></th></tr></thead><tbody id="customersBody"></tbody></table>
+        <div class="empty-state" id="customersEmpty" hidden><div class="empty-ic">◐</div><p>لا يوجد عملاء بعد</p><button class="btn secondary" onclick="openModal('customer')">أضف أول عميل</button></div></div></div>
+      </section>
+
+      <!-- INVOICES -->
+      <section class="page" id="page-invoices">
+        <div class="page-head"><div><h1>الفواتير</h1><p>فواتير البيع والشراء وحالة السداد</p></div><button class="btn primary" onclick="openModal('invoice')">+ فاتورة جديدة</button></div>
+        <div class="card"><div class="table-wrap"><table><thead><tr><th>رقم</th><th>التاريخ</th><th>العميل</th><th>النوع</th><th>الإجمالي</th><th>الحالة</th><th></th></tr></thead><tbody id="invoicesBody"></tbody></table>
+        <div class="empty-state" id="invoicesEmpty" hidden><div class="empty-ic">▤</div><p>لا توجد فواتير بعد</p><button class="btn secondary" onclick="openModal('invoice')">أنشئ أول فاتورة</button></div></div></div>
+      </section>
+
+      <!-- INVENTORY -->
+      <section class="page" id="page-inventory">
+        <div class="page-head"><div><h1>المخازن</h1><p>تتبع الأصناف والكميات عبر مخازنك</p></div><button class="btn primary" onclick="openModal('inventory')">+ صنف جديد</button></div>
+        <div class="card"><div class="table-wrap"><table><thead><tr><th>الصنف</th><th>الفئة</th><th>المخزن</th><th>الكمية</th><th>السعر</th><th>الحالة</th><th></th></tr></thead><tbody id="inventoryBody"></tbody></table>
+        <div class="empty-state" id="inventoryEmpty" hidden><div class="empty-ic">▥</div><p>لا توجد أصناف بعد</p><button class="btn secondary" onclick="openModal('inventory')">أضف أول صنف</button></div></div></div>
+      </section>
+
+      <!-- EMPLOYEES -->
+      <section class="page" id="page-employees">
+        <div class="page-head"><div><h1>الموظفون</h1><p>بيانات الفريق والرواتب</p></div><button class="btn primary" onclick="openModal('employee')">+ موظف جديد</button></div>
+        <div class="card"><div class="table-wrap"><table><thead><tr><th>الاسم</th><th>الوظيفة</th><th>الهاتف</th><th>الراتب</th><th>تاريخ التعيين</th><th></th></tr></thead><tbody id="employeesBody"></tbody></table>
+        <div class="empty-state" id="employeesEmpty" hidden><div class="empty-ic">◔</div><p>لا يوجد موظفون بعد</p><button class="btn secondary" onclick="openModal('employee')">أضف أول موظف</button></div></div></div>
+      </section>
+
+      <!-- LEDGER -->
+      <section class="page" id="page-ledger">
+        <div class="page-head"><div><h1>الحسابات</h1><p>سجل الإيرادات والمصروفات</p></div><button class="btn primary" onclick="openModal('ledger')">+ قيد جديد</button></div>
+        <div class="kpi-grid three" id="ledgerKpis"></div>
+        <div class="card"><div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>النوع</th><th>الفئة</th><th>المبلغ</th><th>ملاحظة</th><th></th></tr></thead><tbody id="ledgerBody"></tbody></table>
+        <div class="empty-state" id="ledgerEmpty" hidden><div class="empty-ic">§</div><p>لا توجد قيود بعد</p><button class="btn secondary" onclick="openModal('ledger')">أضف أول قيد</button></div></div></div>
+      </section>
+
+      <!-- REPORTS -->
+      <section class="page" id="page-reports">
+        <div class="page-head"><div><h1>التقارير</h1><p>ملخص مالي شامل قابل للطباعة</p></div><button class="btn secondary" onclick="window.print()">🖶 طباعة التقرير</button></div>
+        <div class="card" id="reportBox"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="overlay" id="overlay"><div class="modal" id="modalBody"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
